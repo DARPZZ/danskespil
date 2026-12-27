@@ -1,21 +1,20 @@
-import React from "react";
+import "./loading-odds.css";
 
 interface LoadingOddsProps {
   message?: string;
 }
 
-const LoadingOdds: React.FC<LoadingOddsProps> = ({ message = "Indlæser odds…" }) => {
+export default function LoadingOdds({ message = "Henter nytårsaftenens odds" }: LoadingOddsProps) {
   return (
-    <div className="flex flex-col items-center justify-center h-full w-full animate-fadeIn">
-      <div className="relative w-16 h-16 mb-6">
-        <div className="absolute inset-0 rounded-full border-4 border-gray-300"></div>
-        <div className="absolute inset-0 rounded-full border-4 border-blue-500 border-t-transparent animate-spin"></div>
-      </div>
-      <p className="text-xl font-semibold text-gray-700 animate-pulse">
-        {message}
-      </p>
+    <div className="loading-odds" role="status">
+      <span className="sr-only">{message}</span>
+      {[0, 1, 2, 3, 4, 5].map((item) => (
+        <div className="loading-odds-card" key={item} aria-hidden="true">
+          <span className="loading-odds-icon" />
+          <span className="loading-odds-text" />
+          <span className="loading-odds-value" />
+        </div>
+      ))}
     </div>
   );
-};
-
-export default LoadingOdds;
+}

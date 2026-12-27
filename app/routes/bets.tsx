@@ -1,77 +1,253 @@
-import React, { useEffect, useState } from 'react'
-import { useNavigate } from "react-router";
-import { GetMyBets } from '~/modules/ScrapeDanskeSpil';
-import Card from '~/modules/Card';
-function bets() {
-  const [data, setData] = useState([]);
-  const navigate = useNavigate();
-  const [nameValue,setNameValue] = useState("");
+import { type FormEvent, useEffect, useRef, useState } from "react";
+import { Link } from "react-router";
+import AppShell from "~/modules/AppShell";
+import Card from "~/modules/Card";
+import LoadingOdds from "~/modules/LoadingOdds";
+import { type BetPeriod, GetMyBets } from "~/modules/ScrapeDanskeSpil";
+import "./bets.css";
 
-  async function GetMyData() {
-    const navn = localStorage.getItem("Name");
-    
-    setData (await GetMyBets(navn));
+export function meta() {
+  return [
+    { title: "Mine spil — NytårsOdds" },
+    { name: "description", content: "Find dine gemte odds til kongens nytårstale." },
+  ];
+}
+
+const currency = new Intl.NumberFormat("da-DK", {
+  style: "currency",
+  currency: "DKK",
+  minimumFractionDigits: 0,
+  maximumFractionDigits: 2,
+});
+
+const periodLabels = {
+  new: "Årets spil",
+  old: "Sidste års spil",
+};
+
+type BetList = Awaited<ReturnType<typeof GetMyBets>>;
+type Lookup =
+  | { status: "idle" }
+  | { status: "loading" | "error"; name: string }
+  | { status: "ready"; name: string; bets: BetList };
+
+function betTotals(bets: BetList) {
+  let stake = 0;
+  let possibleReturn = 0;
+  for (const bet of bets) {
+    if (bet.penge_på_bet === null) return null;
+    stake += bet.penge_på_bet;
+    possibleReturn += bet.værdi * bet.penge_på_bet;
   }
+  return { stake, possibleReturn };
+}
+
+function useBetLookup(period: BetPeriod) {
+  const [lookup, setLookup] = useState<Lookup>({ status: "idle" });
+
   useEffect(() => {
-    const fetchData = async () => {
-      const navn = localStorage.getItem("Name");
-      const bets = await GetMyBets(navn);
-      setData(bets);
-    };
-     const navn = localStorage.getItem("Name");
-    if (navn != null)
-    {
-      fetchData();
+    if (lookup.status !== "loading") return;
+    const { name } = lookup;
+    const controller = new AbortController();
+    const { signal } = controller;
+    GetMyBets(name, period, signal)
+      .then((bets) => {
+        if (!signal.aborted) setLookup({ status: "ready", name, bets });
+      })
+      .catch(() => {
+        if (!signal.aborted) setLookup({ status: "error", name });
+      });
+    return () => controller.abort();
+  }, [lookup, period]);
+
+  return { period, lookup, setLookup };
+}
+
+function BetSection({ period, lookup, setLookup }: ReturnType<typeof useBetLookup>) {
+  if (lookup.status === "idle") return null;
+
+  const label = periodLabels[period];
+  const bets = lookup.status === "ready" ? lookup.bets : [];
+  const totals = bets.length ? betTotals(bets) : null;
+
+  return (
+    <section aria-labelledby={`bets-${period}`}>
+      <div className="bets-summary" aria-live="polite" aria-atomic="true">
+        <h2 id={`bets-${period}`}>{label} for <em>{lookup.name}</em></h2>
+        {bets.length > 0 && (
+          <dl>
+            <div>
+              <dt>Antal spil</dt>
+              <dd>{bets.length}</dd>
+            </div>
+            {totals && (
+              <>
+                <div>
+                  <dt>Samlet indsats</dt>
+                  <dd>{currency.format(totals.stake)}</dd>
+                </div>
+                <div>
+                  <dt>Mulig gevinst</dt>
+                  <dd>{currency.format(totals.possibleReturn)}</dd>
+                </div>
+              </>
+            )}
+          </dl>
+        )}
+      </div>
+
+      {lookup.status === "loading" && <LoadingOdds message={`Henter ${label.toLowerCase()}`} />}
+
+      {lookup.status === "error" && (
+        <div className="bets-message" role="alert">
+          <p>Vi kunne ikke hente {label.toLowerCase()}.</p>
+          <button
+            type="button"
+            className="primary-button"
+            onClick={() => setLookup({ status: "loading", name: lookup.name })}
+          >
+            Prøv igen
+          </button>
+        </div>
+      )}
+
+      {lookup.status === "ready" && bets.length === 0 && (
+        <p className="bets-message" role="status">
+          Ingen spil fundet {period === "new" ? "i år" : "sidste år"}.
+        </p>
+      )}
+
+      {bets.length > 0 && (
+        <div className="my-bets-grid">
+          {bets.map(({ navn_på_bet, værdi, penge_på_bet }, index) => (
+            <Card
+              key={`${navn_på_bet}-${index}`}
+              title={navn_på_bet}
+              value={værdi}
+              pengePåBet={penge_på_bet === null ? null : currency.format(penge_på_bet)}
+              muligGevinst={penge_på_bet === null ? null : currency.format(værdi * penge_på_bet)}
+              index={index}
+            />
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
+
+export default function Bets() {
+  const nameInput = useRef<HTMLInputElement>(null);
+  const [nameValue, setNameValue] = useState("");
+  const [remembered, setRemembered] = useState(false);
+  const current = useBetLookup("new");
+  const previous = useBetLookup("old");
+  const loading = [current, previous].some(({ lookup }) =>
+    lookup.status === "loading" && lookup.name === nameValue.trim()
+  );
+
+  function findBets(name: string) {
+    current.setLookup({ status: "loading", name });
+    previous.setLookup({ status: "loading", name });
+  }
+
+  useEffect(() => {
+    try {
+      const storedName = localStorage.getItem("Name")?.trim();
+      if (storedName) {
+        setNameValue(storedName);
+        setRemembered(true);
+        findBets(storedName);
+      }
+    } catch {
+      // The form also works when browser storage is disabled.
     }
   }, []);
 
-  async function storeNameInLocalStorage(value)
-  {
-    localStorage.removeItem("Name")
-    localStorage.setItem("Name",value)
-    await GetMyData()
-  }
-  
+  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const name = nameValue.trim();
+    if (!name || loading) return;
+    try {
+      localStorage.setItem("Name", name);
+      setRemembered(true);
+    } catch {
+      // Remembering the name is optional.
+    }
+    findBets(name);
+  };
+
+  const forgetName = () => {
+    try {
+      localStorage.removeItem("Name");
+      setRemembered(false);
+    } catch {
+      // Storage may have been blocked since the last lookup.
+    }
+    setNameValue("");
+    current.setLookup({ status: "idle" });
+    previous.setLookup({ status: "idle" });
+    nameInput.current?.focus();
+  };
+
   return (
-    <div>
-      <button onClick={() => navigate("/")} className=' w-52 h-12 border rounded-xl ml-5 mt-5 '>Tilbage til alle odds</button>
-      <div className='w-full h-full  pt-4 text-5xl lg:text-6xl font-bold flex flex-col justify-center text-center'>
-      
-      <h1>Mine bets</h1>
-      <div className=''>
-        <input
-          
-          type="text"
-          placeholder='Indtats navn og tryk indsend' 
-          onChange={(e) => {
-            const value = e.target.value;
-            setNameValue(value);
-          }}
-          className="flex-1 pl-2 w-72 h-11 rounded bg-neutral-800 text-white text-sm focus:outline-none focus:ring-2 focus:ring-purple-500"
-        />
-        <button onClick={() => storeNameInLocalStorage(nameValue)} className=' text-green-400 border-green-300 border rounded-xl h-11 ml-4  px-12 text-2xl cursor-pointer'>Indsend</button>
-        <div className='  flex flex-col items-center'>
+    <AppShell>
+      <section className="bets-hero">
+        <div className="page-container">
+          <div className="bets-intro">
+            <Link to="/" className="bets-back">
+              <svg viewBox="0 0 20 20" aria-hidden="true">
+                <path d="m8 4-6 6 6 6M2 10h16" />
+              </svg>
+              Alle odds
+            </Link>
+            <h1>Mine <em>spil</em></h1>
+            <p>Se dine spil på kongens nytårstale fra i år og sidste år.</p>
 
-         <div className="grid grid-cols-1  md:grid-cols-3 pt-5 gap-3 ">
-                  {[...data]
-                    .map((item, index) => (
-                      <Card
-                        key={index}
-                        title={item.navn_på_bet}
-                        value={item.værdi}
-                        pengePåBet={`${item.penge_på_bet} Kr.`}
-                        muligGevinst={`${item.penge_på_bet * item.værdi} Kr.`}
-                        shouldLoad = {true}
-                      />
-                    ))}
+            <form className="bets-form" onSubmit={handleSubmit}>
+              <label htmlFor="player-name">Dit navn</label>
+              <div className="bets-fields">
+                <div className="bets-name">
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="12" cy="8" r="4" />
+                    <path d="M4.5 20c0-3.5 3-6 7.5-6s7.5 2.5 7.5 6" />
+                  </svg>
+                  <input
+                    ref={nameInput}
+                    id="player-name"
+                    type="text"
+                    autoComplete="name"
+                    value={nameValue}
+                    onChange={(event) => setNameValue(event.target.value)}
+                    placeholder="F.eks. Rasmus"
+                    aria-describedby="remember-name"
+                    required
+                  />
                 </div>
+                <button
+                  type="submit"
+                  className="primary-button"
+                  disabled={!nameValue.trim() || loading}
+                >
+                  {loading ? "Henter…" : "Find mine spil"}
+                </button>
+              </div>
+              <div className="bets-memory">
+                <small id="remember-name">
+                  {remembered
+                    ? "Navnet er gemt i denne browser."
+                    : "Browseren husker dit navn, hvis du tillader lokal lagring."}
+                </small>
+                {remembered && <button type="button" onClick={forgetName}>Glem navn</button>}
+              </div>
+            </form>
+          </div>
         </div>
-      </div>
-     
-    </div>
-    </div>
-    
-  )
-}
+      </section>
 
-export default bets
+      <div className="bets-content page-container">
+        <BetSection {...current} />
+        <BetSection {...previous} />
+      </div>
+    </AppShell>
+  );
+}

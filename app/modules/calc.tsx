@@ -1,49 +1,116 @@
-import { useState } from "react";
-type  MultiplierCardType = {
-  oddsNumber:number
+import { useEffect, useId, useRef, useState } from "react";
+import "./calc.css";
+
+type MultiplierCardProps = {
+  oddsNumber: number;
+  selectedTitle: string;
+  example: boolean;
+  onClose: () => void;
+};
+
+function CalculatorIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <rect x="4" y="2.75" width="16" height="18.5" rx="3" />
+      <path d="M8 7.25h8M8 12h.01M12 12h.01M16 12h.01M8 16.5h.01M12 16.5h.01M16 16.5h.01" />
+    </svg>
+  );
 }
-export default function MultiplierCard({oddsNumber}:MultiplierCardType) {
-  const [userNumber, setUserNumber] = useState<number | "">("");
 
+const currency = new Intl.NumberFormat("da-DK", {
+  style: "currency",
+  currency: "DKK",
+  minimumFractionDigits: 0,
+  maximumFractionDigits: 2,
+});
 
-  const result = userNumber === "" ? "" : oddsNumber * userNumber;
+export default function MultiplierCard({ oddsNumber, selectedTitle, example, onClose }: MultiplierCardProps) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
+  const inputId = useId();
+  const [stake, setStake] = useState("100");
+  const amount = Number(stake.replace(",", "."));
+  const invalid = stake !== "" && !/^\d+([.,]\d{0,2})?$/.test(stake);
+  const result = invalid || !stake ? "—" : currency.format(amount * oddsNumber);
 
+  useEffect(() => {
+    const modal = dialog.current!;
+    modal.showModal();
+    return () => modal.close();
+  }, []);
 
   return (
-    <div className="w-56 bg-neutral-900 sticky top-10 rounded-xl shadow-lg p-4 text-white h-72  mt-10">
-      <h2 className="text-lg font-bold mb-3 text-center">Multiplier</h2>
+    <dialog
+      className="odds-calculator"
+      aria-labelledby={titleId}
+      aria-describedby={`${titleId}-selection`}
+      ref={dialog}
+      onClose={(event) => {
+        if (!event.currentTarget.open) onClose();
+      }}
+      onClick={(event) => {
+        if (event.target === event.currentTarget) event.currentTarget.close();
+      }}
+    >
+      <div className="calc-panel">
+        <header>
+          <CalculatorIcon />
+          <h2 id={titleId}>Gevinstberegner</h2>
+          <button type="button" aria-label="Luk" onClick={() => dialog.current?.close()}>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="m6 6 12 12M6 18 18 6" />
+            </svg>
+          </button>
+        </header>
 
-      <div className="flex items-center justify-between mb-3">
+        <div className="calc-selection" id={`${titleId}-selection`}>
+          <strong>{selectedTitle}</strong>
+          <span>{example ? "Eksempelodds" : "Odds"} {oddsNumber.toLocaleString("da-DK", { minimumFractionDigits: 2 })}</span>
+        </div>
 
-        <span className="text-base font-semibold bg-neutral-800 p-2 rounded w-16 text-center">
-          {oddsNumber}
-        </span>
+        <label htmlFor={inputId}>
+          Din indsats<span className="sr-only"> i kroner</span>
+        </label>
+        <div className="calc-entry">
+          <input
+            id={inputId}
+            inputMode="decimal"
+            autoComplete="off"
+            value={stake}
+            placeholder="0"
+            maxLength={14}
+            aria-invalid={invalid}
+            aria-describedby={invalid ? `${inputId}-error` : undefined}
+            onFocus={(event) => event.target.select()}
+            onChange={(event) => setStake(event.target.value)}
+          />
+          <span aria-hidden="true">kr.</span>
+        </div>
+        {invalid && (
+          <p id={`${inputId}-error`} role="alert">
+            Skriv et beløb fra 0 kr. med højst to decimaler.
+          </p>
+        )}
 
-        <span className="text-base font-bold mx-2">×</span>
-        <input
-          type="number"
-          value={userNumber}
-          onChange={(e) => {
-            const value = e.target.value;
-            setUserNumber(value === "" ? "" : Number(value));
-          }}
-          className="flex-1 p-2 w-32 rounded bg-neutral-800 text-white text-sm focus:outline-none focus:ring-2 focus:ring-purple-500"
-        />
+        <div className="calc-options" role="group" aria-label="Vælg indsats">
+          {[50, 100, 250].map((preset) => (
+            <button
+              key={preset}
+              type="button"
+              onClick={() => setStake(String(preset))}
+              aria-pressed={!invalid && amount === preset}
+            >
+              {preset} kr.
+            </button>
+          ))}
+        </div>
 
+        <output htmlFor={inputId} aria-atomic="true">
+          Mulig gevinst inkl. indsats
+          <strong key={result}>{result}</strong>
+        </output>
+        <p>Beregningen er vejledende og gemmer ikke et spil.</p>
       </div>
-
-      <div className="mt-3 p-3 bg-purple-700 rounded text-center text-xl font-bold">
-        <h1>
-          Gevinst:
-        </h1>
-        <h1>
-          {Number(result).toFixed(0)} KR.
-        </h1> 
-      </div>
-
-      <div className="flex flex-col h-24 justify-end items-center">
-        <h1 className="text-xl font-bold">Lavet af Rasmus</h1>
-      </div>
-    </div>
+    </dialog>
   );
 }

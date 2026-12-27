@@ -1,0 +1,301 @@
+.bets-hero {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+  min-height: clamp(460px, 38vw, 640px);
+  padding-block: 44px 62px;
+  background:
+    linear-gradient(to top, var(--ink), transparent 25%),
+    linear-gradient(to right, var(--ink) 2%, rgb(7 15 32 / 82%) 29%, transparent 68%),
+    url("/hero.webp") 75% center / cover no-repeat;
+}
+
+.bets-intro {
+  position: relative;
+  max-width: min(490px, 49vw);
+}
+
+.bets-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  color: var(--gold);
+  font-size: .88rem;
+  font-weight: 600;
+}
+
+.bets-back svg,
+.bets-name svg {
+  width: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.6;
+}
+
+.bets-intro h1,
+.bets-content h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 400;
+  letter-spacing: -.035em;
+  line-height: 1.08;
+  overflow-wrap: anywhere;
+}
+
+.bets-intro h1 {
+  margin-block: 10px 16px;
+  font-size: clamp(3.75rem, 6.6vw, 6rem);
+}
+
+.bets-intro em,
+.bets-summary em,
+.bets-summary div:last-child dd {
+  color: var(--gold);
+}
+
+.bets-intro p {
+  max-width: 42ch;
+  color: #cbd4e4;
+  font-size: 1.075rem;
+  line-height: 1.65;
+  text-wrap: pretty;
+}
+
+.bets-form {
+  margin-top: 28px;
+}
+
+.bets-form label {
+  font-size: .875rem;
+  font-weight: 600;
+}
+
+.bets-fields {
+  display: flex;
+  gap: 10px;
+  margin-block: 8px;
+}
+
+.bets-name {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  color: var(--muted);
+}
+
+.bets-name svg {
+  position: absolute;
+  top: 50%;
+  left: 16px;
+  width: 20px;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.bets-name input {
+  width: 100%;
+  height: 50px;
+  padding-inline: 46px 16px;
+  border: 1px solid #3b4d69;
+  border-radius: 12px;
+  background: var(--panel);
+  color: var(--text);
+  font-size: 1rem;
+}
+
+.bets-name:focus-within {
+  color: var(--gold);
+}
+
+.bets-name input:focus {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 4px rgb(247 212 138 / 10%);
+}
+
+.bets-fields button {
+  min-width: 150px;
+  min-height: 50px;
+}
+
+.bets-fields button:disabled {
+  opacity: .7;
+  cursor: not-allowed;
+}
+
+.bets-memory {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 12px;
+  min-height: 32px;
+}
+
+.bets-name input::placeholder,
+.bets-form small,
+.bets-summary dt {
+  color: var(--muted);
+}
+
+.bets-memory button,
+.bets-form small {
+  font-size: .8125rem;
+}
+
+.bets-memory button {
+  min-height: 32px;
+  color: var(--gold);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.bets-memory button:hover,
+.bets-back:hover {
+  color: var(--text);
+}
+
+.bets-content:not(:empty) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(32px, 4vw, 64px);
+  padding-block: 24px 80px;
+}
+
+.bets-content h2 {
+  font-size: clamp(2rem, 3vw, 2.6rem);
+}
+
+.bets-content .loading-odds {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.bets-content .loading-odds-card:nth-of-type(n + 3) {
+  display: none;
+}
+
+.bets-message {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  color: var(--muted);
+}
+
+.bets-summary {
+  margin-bottom: 20px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--line);
+}
+
+.bets-summary dl {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  margin-top: 20px;
+}
+
+.bets-summary dl > div {
+  overflow-wrap: anywhere;
+}
+
+.bets-summary dt {
+  font-size: .82rem;
+}
+
+.bets-summary dd {
+  margin-top: 4px;
+  font-size: 1.3rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.my-bets-grid {
+  display: grid;
+  gap: 16px;
+}
+
+@media (max-width: 800px) {
+  .bets-hero {
+    padding-block: clamp(130px, 38vw, 230px) 28px;
+    background:
+      linear-gradient(to bottom, transparent min(24vw, 134px), var(--ink) min(60vw, 340px)),
+      url("/hero.webp") 87% top / auto min(59vw, 340px) no-repeat;
+  }
+
+  .bets-intro {
+    max-width: none;
+  }
+
+  .bets-back {
+    text-shadow: 0 1px 5px var(--ink);
+  }
+
+  .bets-content:not(:empty) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 44px;
+  }
+}
+
+@media (width > 540px) {
+  .bets-summary dl > div + div {
+    padding-inline-start: 16px;
+    border-left: 1px solid var(--line);
+  }
+}
+
+@media (max-width: 540px) {
+  .bets-fields {
+    flex-direction: column;
+  }
+
+  .bets-intro p {
+    font-size: 1rem;
+  }
+
+  .bets-summary dl {
+    display: grid;
+    width: 100%;
+    gap: 8px;
+  }
+
+  .bets-summary dl > div {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+  }
+
+  .bets-summary dd {
+    margin: 0;
+    font-size: 1.1rem;
+    text-align: right;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .bets-intro,
+  .bets-summary {
+    animation: bets-arrive .55s cubic-bezier(.2, .8, .2, 1) both;
+  }
+
+  .bets-back svg {
+    transition: transform .2s;
+  }
+
+  .bets-name input {
+    transition: box-shadow .2s, border-color .2s;
+  }
+
+  .bets-back:hover svg {
+    transform: translateX(-4px);
+  }
+}
+
+@keyframes bets-arrive {
+  from { opacity: 0; transform: translateY(14px); }
+}

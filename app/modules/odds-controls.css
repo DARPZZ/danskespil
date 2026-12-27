@@ -1,0 +1,130 @@
+.odds-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 175px;
+  gap: 12px;
+  width: min(100%, 447px);
+  color-scheme: dark;
+}
+
+.odds-search,
+.odds-sort {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 44px;
+  border: 1px solid #293952;
+  border-radius: 12px;
+  background: #0e1a2e;
+  color: var(--muted);
+  transition: border-color 160ms, background-color 160ms;
+}
+
+.odds-controls > div:hover {
+  background: var(--panel);
+  border-color: #465777;
+}
+
+.odds-controls > div:focus-within {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 3px #f7d48a1f;
+  color: var(--gold);
+}
+
+.odds-controls svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+.odds-controls > div > svg:first-child {
+  position: absolute;
+  left: 14px;
+}
+
+.odds-sort > svg:last-child {
+  position: absolute;
+  right: 10px;
+  width: 16px;
+}
+
+.odds-controls input,
+.odds-controls select {
+  appearance: none;
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  padding: 0 12px 0 42px;
+  background: transparent;
+  color: var(--text);
+  font-size: 14px;
+  outline: none;
+}
+
+.odds-controls select {
+  padding-right: 27px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.odds-controls option {
+  background: var(--panel);
+}
+
+.odds-search input::placeholder {
+  color: var(--muted);
+}
+
+.odds-search input::-webkit-search-cancel-button {
+  appearance: none;
+}
+
+.odds-search button {
+  display: grid;
+  place-items: center;
+  flex: 0 0 42px;
+  height: 100%;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.odds-search button:is(:hover, :focus-visible) {
+  background: #ffffff0d;
+  color: var(--text);
+}
+
+@media (max-width: 760px) {
+  .odds-controls {
+    width: 100%;
+    gap: 8px;
+  }
+
+  .odds-controls input,
+  .odds-controls select {
+    font-size: 16px;
+  }
+}
+
+@media (min-width: 361px) and (max-width: 480px) {
+  .odds-controls {
+    grid-template-columns: minmax(0, 1fr) 144px;
+  }
+
+  .odds-sort > svg:first-child {
+    display: none;
+  }
+
+  .odds-controls select {
+    padding-left: 9px;
+  }
+}
+
+@media (max-width: 360px) {
+  .odds-controls {
+    grid-template-columns: 1fr;
+  }
+}
